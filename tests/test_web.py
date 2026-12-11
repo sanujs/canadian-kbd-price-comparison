@@ -3,6 +3,13 @@ from fastapi.testclient import TestClient
 from switchfinder import db
 from switchfinder.web.app import app
 
+
+def _no_db():
+    # The index page doesn't query anything yet; swap in a real session in db-marked tests.
+    yield None
+
+
+app.dependency_overrides[db.get_session] = _no_db
 client = TestClient(app)
 
 

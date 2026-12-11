@@ -12,29 +12,12 @@ services:
       interval: 2s
       retries: 15
 
+  # Applies Alembic migrations, then exits. Generate new ones locally: see README.
   migrate:
-    image: ghcr.io/amacneil/dbmate:2
+    build: .
+    command: ["alembic", "upgrade", "head"]
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-switchfinder}:${POSTGRES_PASSWORD:-switchfinder}@db:5432/${POSTGRES_DB:-switchfinder}?sslmode=disable
-      DBMATE_MIGRATIONS_DIR: /migrations
-      DBMATE_NO_DUMP_SCHEMA: "true"
-    volumes: [./migrations:/migrations]
-    # Applies pending migrations; skips cleanly while migrations/ has no .sql files yet.
-    entrypoint: ["sh", "-c"]
-    command:
-      - 'if ls /migrations/*.sql >/dev/null 2>&1; then dbmate --wait up; else echo "no migrations yet"; fi'
-    depends_on:
-      db: { condition: service_healthy }
-
-  # For other dbmate commands: docker compose run --rm dbmate new create_switches
-  dbmate:
-    image: ghcr.io/amacneil/dbmate:2
-    profiles: [tools]
-    environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-switchfinder}:${POSTGRES_PASSWORD:-switchfinder}@db:5432/${POSTGRES_DB:-switchfinder}?sslmode=disable
-      DBMATE_MIGRATIONS_DIR: /migrations
-      DBMATE_NO_DUMP_SCHEMA: "true"
-    volumes: [./migrations:/migrations]
+      DATABASE_URL: postgresql://${POSTGRES_USER:-switchfinder}:${POSTGRES_PASSWORD:-switchfinder}@db:5432/${POSTGRES_DB:-switchfinder}
     depends_on:
       db: { condition: service_healthy }
 

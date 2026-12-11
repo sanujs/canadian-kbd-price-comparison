@@ -1,6 +1,8 @@
 """Write pipeline results to Postgres.
 
-TODO(sanuj): depends on your schema in migrations/. Use switchfinder.db.connect().
+TODO(sanuj): depends on your models in switchfinder/models.py. Open a session with
+`with get_sessionmaker()() as session, session.begin(): ...` so the whole run commits or
+rolls back together.
 """
 
 from typing import Any

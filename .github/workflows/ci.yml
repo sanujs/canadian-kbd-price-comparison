@@ -30,15 +30,11 @@ jobs:
         run: uv run ruff format --check .
       - name: Type check
         run: uv run mypy
-      - name: Apply migrations
+      - name: Migrations
         run: |
-          curl -fsSL -o /usr/local/bin/dbmate https://github.com/amacneil/dbmate/releases/latest/download/dbmate-linux-amd64
-          chmod +x /usr/local/bin/dbmate
-          if ls migrations/*.sql >/dev/null 2>&1; then
-            dbmate --migrations-dir migrations --no-dump-schema --wait up
-            dbmate --migrations-dir migrations --no-dump-schema rollback  # down section works too
-          else
-            echo "no migrations yet"
-          fi
+          uv run alembic upgrade head
+          uv run alembic check            # fails if models changed without a new revision
+          uv run alembic downgrade base   # every down() works
+          uv run alembic upgrade head
       - name: Test
         run: uv run pytest

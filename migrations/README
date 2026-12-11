@@ -1,0 +1,9 @@
+Alembic migrations, generated from switchfinder/models.py. Empty until the first model exists.
+
+    uv run alembic revision --autogenerate -m "create switches"   # or: make revision m="..."
+    uv run alembic upgrade head                                    # or: make migrate
+    uv run alembic downgrade -1
+
+DATABASE_URL (or .env) picks the database; alembic.ini has no URL. Read each generated file
+before committing: autogenerate misses renames, some server defaults and CHECK constraints.
+CI runs upgrade, `alembic check` (models and migrations agree), downgrade to base, and upgrade again.
