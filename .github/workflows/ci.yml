@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: switchfinder
+          POSTGRES_PASSWORD: switchfinder
+          POSTGRES_DB: switchfinder
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 2s --health-retries 15
+    env:
+      DATABASE_URL: postgresql://switchfinder:switchfinder@localhost:5432/switchfinder?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen
+      - name: Lint
+        run: uv run ruff check .
+      - name: Format
+        run: uv run ruff format --check .
+      - name: Type check
+        run: uv run mypy
+      - name: Apply migrations
+        run: |
+          curl -fsSL -o /usr/local/bin/dbmate https://github.com/amacneil/dbmate/releases/latest/download/dbmate-linux-amd64
+          chmod +x /usr/local/bin/dbmate
+          if ls migrations/*.sql >/dev/null 2>&1; then
+            dbmate --migrations-dir migrations --no-dump-schema --wait up
+            dbmate --migrations-dir migrations --no-dump-schema rollback  # down section works too
+          else
+            echo "no migrations yet"
+          fi
+      - name: Test
+        run: uv run pytest

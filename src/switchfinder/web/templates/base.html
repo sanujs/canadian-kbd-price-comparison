@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Switch finder{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+</head>
+<body>
+  <header class="site">
+    <a class="brand" href="/">Switch finder</a>
+    <span class="tag">Canadian stores, CAD prices</span>
+  </header>
+  <main>{% block content %}{% endblock %}</main>
+  <footer class="site">Prices from public store feeds. Check the store before you buy.</footer>
+</body>
+</html>

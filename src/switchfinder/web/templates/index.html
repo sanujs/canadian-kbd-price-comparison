@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<form class="search" method="get" action="/">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search switches, e.g. Gateron Oil King" autofocus>
+  <button type="submit">Search</button>
+</form>
+
+{% if results %}
+<table class="results">
+  <thead><tr><th>Switch</th><th>Best price / switch</th><th>Store</th></tr></thead>
+  <tbody>
+  {# TODO(sanuj): adjust columns to whatever queries.search_switches returns #}
+  {% for r in results %}
+    <tr><td>{{ r.name }}</td><td>{{ r.price_per_switch }}</td><td>{{ r.store }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">No switches yet. Results appear once the fetcher has filled the database.</p>
+{% endif %}
+
+<p class="stores">Tracking {{ stores|length }} stores: {{ stores|map(attribute='name')|join(', ') }}.</p>
+{% endblock %}

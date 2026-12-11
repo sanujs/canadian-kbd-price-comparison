@@ -1,0 +1,60 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-switchfinder}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-switchfinder}
+      POSTGRES_DB: ${POSTGRES_DB:-switchfinder}
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
+      interval: 2s
+      retries: 15
+
+  migrate:
+    image: ghcr.io/amacneil/dbmate:2
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-switchfinder}:${POSTGRES_PASSWORD:-switchfinder}@db:5432/${POSTGRES_DB:-switchfinder}?sslmode=disable
+      DBMATE_MIGRATIONS_DIR: /migrations
+      DBMATE_NO_DUMP_SCHEMA: "true"
+    volumes: [./migrations:/migrations]
+    # Applies pending migrations; skips cleanly while migrations/ has no .sql files yet.
+    entrypoint: ["sh", "-c"]
+    command:
+      - 'if ls /migrations/*.sql >/dev/null 2>&1; then dbmate --wait up; else echo "no migrations yet"; fi'
+    depends_on:
+      db: { condition: service_healthy }
+
+  # For other dbmate commands: docker compose run --rm dbmate new create_switches
+  dbmate:
+    image: ghcr.io/amacneil/dbmate:2
+    profiles: [tools]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-switchfinder}:${POSTGRES_PASSWORD:-switchfinder}@db:5432/${POSTGRES_DB:-switchfinder}?sslmode=disable
+      DBMATE_MIGRATIONS_DIR: /migrations
+      DBMATE_NO_DUMP_SCHEMA: "true"
+    volumes: [./migrations:/migrations]
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-switchfinder}:${POSTGRES_PASSWORD:-switchfinder}@db:5432/${POSTGRES_DB:-switchfinder}
+    ports: ["8000:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  fetcher:
+    build: .
+    profiles: [jobs]
+    command: ["switchfinder-fetch"]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-switchfinder}:${POSTGRES_PASSWORD:-switchfinder}@db:5432/${POSTGRES_DB:-switchfinder}
+    volumes: [./data:/app/data]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  pgdata:

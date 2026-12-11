@@ -1,0 +1,13 @@
+:root { --fg: #1d1d1f; --muted: #6e6e73; --line: #e5e5ea; --accent: #c8102e; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--fg); }
+header.site, footer.site, main { max-width: 860px; margin: 0 auto; padding: 1rem; }
+header.site { display: flex; gap: 1rem; align-items: baseline; border-bottom: 1px solid var(--line); }
+.brand { font-weight: 700; color: var(--fg); text-decoration: none; }
+.tag, .empty, .stores, footer.site { color: var(--muted); }
+footer.site { font-size: .875rem; border-top: 1px solid var(--line); }
+.search { display: flex; gap: .5rem; margin: 1.5rem 0; }
+.search input { flex: 1; padding: .6rem .8rem; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+.search button { padding: .6rem 1rem; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font: inherit; }
+table.results { width: 100%; border-collapse: collapse; }
+table.results th, table.results td { text-align: left; padding: .5rem; border-bottom: 1px solid var(--line); }
