@@ -33,11 +33,17 @@ To just download feeds: `uv run switchfinder-fetch --fetch-only --store deskhero
 
 ## Layout
 
+Service/repository layering: routes and the fetch job call **services**; services hold the
+business rules and call **repositories**; only repositories touch the database. Dependencies are
+wired in `web/deps.py` for FastAPI and by hand in `fetcher/__main__.py`.
+
 ```
 src/switchfinder/
   fetcher/      feed download (stores.py, shopify.py) and the job entry point (__main__.py)
-  pipeline/     core logic: extract, matching, normalize, store      <- TODO(sanuj)
-  web/          FastAPI app, templates, read queries (queries.py)     <- queries TODO(sanuj)
+  repositories/ data access only: SwitchRepository, ListingRepository  <- queries TODO(sanuj)
+  services/     business logic: SwitchSearchService, IngestService,
+                extract / matching / normalize                        <- TODO(sanuj)
+  web/          FastAPI app, templates, deps.py (session -> repo -> service wiring)
   models.py     SQLAlchemy models (schema TODO(sanuj))
   config.py     settings from env / .env
   db.py         engine, sessions, FastAPI get_session dependency
@@ -50,7 +56,7 @@ tests/
 Scaffolding is done. Still to build, marked `TODO(sanuj)` in the code (`grep -rn "TODO(sanuj)"`):
 
 1. Schema (`models.py`, then `make revision`)
-2. Switch extraction from feeds (`pipeline/extract.py`)
-3. Cross-store matching (`pipeline/matching.py`)
-4. Price-per-switch normalization (`pipeline/normalize.py`)
-5. Persistence and read queries (`pipeline/store.py`, `web/queries.py`)
+2. Switch extraction from feeds (`services/extract.py`)
+3. Cross-store matching (`services/matching.py`)
+4. Price-per-switch normalization (`services/normalize.py`)
+5. Persistence and read queries (`repositories/listings.py`, `repositories/switches.py`)
