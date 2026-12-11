@@ -8,7 +8,6 @@ class Store:
     slug: str
     name: str
     base_url: str
-    currency: str = "CAD"
 
 
 STORES: tuple[Store, ...] = (
