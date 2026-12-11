@@ -1,7 +1,7 @@
 """Scheduled fetch job: `uv run switchfinder-fetch` or `python -m switchfinder.fetcher`.
 
-Flow: download raw feeds -> save a raw snapshot -> extract switches -> match -> normalize -> store.
-Steps marked TODO(sanuj) are yours to write.
+Flow: download raw feeds -> save a raw snapshot -> IngestService (extract -> match -> normalize
+-> save). The ingest steps are TODO(sanuj).
 """
 
 import argparse
@@ -14,9 +14,11 @@ from pathlib import Path
 import httpx
 
 from switchfinder.config import get_settings
+from switchfinder.db import get_sessionmaker
 from switchfinder.fetcher.shopify import fetch_products
 from switchfinder.fetcher.stores import STORES
-from switchfinder.pipeline import extract, matching, normalize, store
+from switchfinder.repositories.listings import ListingRepository
+from switchfinder.services.ingest import IngestService
 
 log = logging.getLogger("switchfinder.fetcher")
 
@@ -57,10 +59,8 @@ def main(argv: list[str] | None = None) -> int:
             if args.fetch_only:
                 continue
 
-            listings = extract.extract_switch_listings(s, products)  # TODO(sanuj)
-            matched = matching.match_listings(listings)  # TODO(sanuj)
-            priced = normalize.normalize_prices(matched)  # TODO(sanuj)
-            store.save(priced)  # TODO(sanuj)
+            with get_sessionmaker()() as session:
+                IngestService(session, ListingRepository(session)).ingest(s, products)
 
     return 1 if failures else 0
 

@@ -7,7 +7,7 @@ TODO(sanuj): Phase 0 matched on normalized titles (see normalize.py in the proje
 
 from typing import Any
 
-from switchfinder.pipeline.extract import SwitchListing
+from switchfinder.services.extract import SwitchListing
 
 
 def match_listings(listings: list[SwitchListing]) -> list[Any]:
