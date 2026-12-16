@@ -14,6 +14,7 @@ import enum
 from decimal import Decimal
 
 from sqlalchemy import (
+    BigInteger,
     DateTime,
     ForeignKey,
     Index,
@@ -22,6 +23,9 @@ from sqlalchemy import (
     String,
     Text,
     func,
+)
+from sqlalchemy import (
+    Enum as SQLEnum,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -35,14 +39,19 @@ NAMING_CONVENTION = {
 }
 
 
+def _enum_values(e: type[enum.Enum]) -> list[str]:
+    """Store enum values ("60%") rather than member names ("SIXTY")."""
+    return [m.value for m in e]
+
+
 class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
+    type_annotation_map = {
+        enum.Enum: SQLEnum(enum.Enum, values_callable=_enum_values),
+    }
 
 
-class ProductType(enum.Enum):
-    SWITCH = "switch"
-    KEYBOARD = "keyboard"
-    KEYCAP = "keycap"
+## Core tables
 
 
 class Store(Base):
@@ -54,27 +63,105 @@ class Store(Base):
     base_url: Mapped[str] = mapped_column(unique=True)
 
 
-class Product(Base):
-    __tablename__ = "products"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str] = mapped_column(String(64), unique=True)
-    type: Mapped[ProductType] = mapped_column()
-    listings: Mapped[list["Listing"]] = relationship(
-        back_populates="product", cascade="all, delete-orphan", lazy="selectin"
-    )
-
-
 class Listing(Base):
     __tablename__ = "listings"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    shopify_id: Mapped[int] = mapped_column(BigInteger, unique=True)
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     quantity: Mapped[int | None] = mapped_column()
     store_id: Mapped[int] = mapped_column(ForeignKey("stores.id"))
     product_id: Mapped[int | None] = mapped_column(ForeignKey("products.id"))
     product: Mapped["Product | None"] = relationship(back_populates="listings")
     currency: Mapped[str] = mapped_column(default="CAD")
+
+
+class Product(Base):
+    __tablename__ = "products"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(64), unique=True)
+    type: Mapped[str]
+    listings: Mapped[list["Listing"]] = relationship(back_populates="product")
+
+    __mapper_args__ = {
+        "polymorphic_identity": "product",
+        "polymorphic_on": "type",
+    }
+
+
+## Product Type Tables
+
+
+class SwitchType(enum.Enum):
+    LINEAR = "linear"
+    TACTILE = "tactile"
+    CLICKY = "clicky"
+
+
+class Switch(Product):
+    __tablename__ = "switches"
+
+    id: Mapped[int] = mapped_column(ForeignKey("products.id"), primary_key=True)
+    switch_type: Mapped[SwitchType | None] = mapped_column(
+        SQLEnum(SwitchType, native_enum=False, create_constraint=True, values_callable=_enum_values)
+    )
+
+    __mapper_args__ = {
+        "polymorphic_identity": "switch",
+    }
+
+
+class KeyboardLayout(enum.Enum):
+    SIXTY = "60%"
+    SIXTY_FIVE = "65%"
+    SEVENTY_FIVE = "75%"
+    TKL = "tkl"
+    FULL_SIZE = "full-size"
+    MAC = "mac"
+    SPLIT = "split"
+
+
+class KeyboardCategories(enum.Enum):
+    KIT = "kit"
+    PREBUILT = "prebuilt"
+
+
+class Keyboard(Product):
+    __tablename__ = "keyboards"
+
+    id: Mapped[int] = mapped_column(ForeignKey("products.id"), primary_key=True)
+    size: Mapped[KeyboardLayout] = mapped_column(
+        SQLEnum(
+            KeyboardLayout, native_enum=False, create_constraint=True, values_callable=_enum_values
+        )
+    )
+    category: Mapped[KeyboardCategories] = mapped_column(
+        SQLEnum(
+            KeyboardCategories,
+            native_enum=False,
+            create_constraint=True,
+            values_callable=_enum_values,
+        )
+    )
+
+    __mapper_args__ = {
+        "polymorphic_identity": "keyboard",
+    }
+
+
+class Keycaps(Product):
+    __tablename__ = "keycaps"
+
+    id: Mapped[int] = mapped_column(ForeignKey("products.id"), primary_key=True)
+    variant: Mapped[str] = mapped_column()
+
+    __mapper_args__ = {
+        "polymorphic_identity": "keycaps",
+    }
+
+
+## Remaining tables
 
 
 class PriceHistory(Base):
