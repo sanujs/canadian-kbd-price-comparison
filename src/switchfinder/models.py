@@ -12,6 +12,7 @@ Every model must be importable from this module (or imported here) so Alembic se
 import datetime
 import enum
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import (
     BigInteger,
@@ -27,6 +28,7 @@ from sqlalchemy import (
 from sqlalchemy import (
     Enum as SQLEnum,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 # Predictable constraint names, so autogenerate can drop/alter them later.
@@ -46,9 +48,6 @@ def _enum_values(e: type[enum.Enum]) -> list[str]:
 
 class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
-    type_annotation_map = {
-        enum.Enum: SQLEnum(enum.Enum, values_callable=_enum_values),
-    }
 
 
 ## Core tables
@@ -64,28 +63,43 @@ class Store(Base):
 
 
 class Listing(Base):
+    """
+    Listing refers to a specific variant of a product within a shop
+    """
+
     __tablename__ = "listings"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    shopify_id: Mapped[int] = mapped_column(BigInteger, unique=True)
+    shop_product_id: Mapped[int] = mapped_column(BigInteger, unique=True)
+    shop_variant_id: Mapped[int] = mapped_column(BigInteger, unique=True)
+    title: Mapped[str] = mapped_column()
+    variant_title: Mapped[str] = mapped_column()
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    available: Mapped[bool] = mapped_column()
     quantity: Mapped[int | None] = mapped_column()
     store_id: Mapped[int] = mapped_column(ForeignKey("stores.id"))
     product_id: Mapped[int | None] = mapped_column(ForeignKey("products.id"))
     product: Mapped["Product | None"] = relationship(back_populates="listings")
     currency: Mapped[str] = mapped_column(default="CAD")
+    options: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    # TODO: image urls (when building frontend)
 
 
 class Product(Base):
+    """
+    Product of any type that can be seen in multiple stores
+    """
+
     __tablename__ = "products"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(64), unique=True)
+    vendor: Mapped[str] = mapped_column()
     type: Mapped[str]
     listings: Mapped[list["Listing"]] = relationship(back_populates="product")
 
     __mapper_args__ = {
-        "polymorphic_identity": "product",
+        "polymorphic_identity": "unclassified",
         "polymorphic_on": "type",
     }
 
@@ -169,7 +183,9 @@ class PriceHistory(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
-    observed_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True))
+    observed_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
     listing_id: Mapped[int] = mapped_column(ForeignKey("listings.id"))
 
 
