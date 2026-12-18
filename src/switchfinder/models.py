@@ -60,6 +60,7 @@ class Store(Base):
     slug: Mapped[str] = mapped_column(String(64), unique=True)
     name: Mapped[str] = mapped_column(String(64), unique=True)
     base_url: Mapped[str] = mapped_column(unique=True)
+    listings: Mapped[list["Listing"]] = relationship(back_populates="store")
 
 
 class Listing(Base):
@@ -70,18 +71,18 @@ class Listing(Base):
     __tablename__ = "listings"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    shop_product_id: Mapped[int] = mapped_column(BigInteger, unique=True)
+    shop_product_id: Mapped[int] = mapped_column(BigInteger)
     shop_variant_id: Mapped[int] = mapped_column(BigInteger, unique=True)
     title: Mapped[str] = mapped_column()
     variant_title: Mapped[str] = mapped_column()
-    price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     available: Mapped[bool] = mapped_column()
     quantity: Mapped[int | None] = mapped_column()
     store_id: Mapped[int] = mapped_column(ForeignKey("stores.id"))
+    store: Mapped[Store] = relationship(back_populates="listings")
     product_id: Mapped[int | None] = mapped_column(ForeignKey("products.id"))
     product: Mapped["Product | None"] = relationship(back_populates="listings")
     currency: Mapped[str] = mapped_column(default="CAD")
-    options: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    options: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
     # TODO: image urls (when building frontend)
 
 
@@ -180,6 +181,9 @@ class Keycaps(Product):
 
 class PriceHistory(Base):
     __tablename__ = "price_history"
+    __table_args__ = (
+        Index("ix_price_history_listing_id_observed_at", "listing_id", "observed_at"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
