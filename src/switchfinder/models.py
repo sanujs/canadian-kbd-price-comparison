@@ -23,6 +23,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy import (
@@ -34,7 +35,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 # Predictable constraint names, so autogenerate can drop/alter them later.
 NAMING_CONVENTION = {
     "ix": "ix_%(column_0_label)s",
-    "uq": "uq_%(table_name)s_%(column_0_name)s",
+    "uq": "uq_%(table_name)s_%(column_0_N_name)s",
     "ck": "ck_%(table_name)s_%(constraint_name)s",
     "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
     "pk": "pk_%(table_name)s",
@@ -60,6 +61,7 @@ class Store(Base):
     slug: Mapped[str] = mapped_column(String(64), unique=True)
     name: Mapped[str] = mapped_column(String(64), unique=True)
     base_url: Mapped[str] = mapped_column(unique=True)
+    listings: Mapped[list["Listing"]] = relationship(back_populates="store")
 
 
 class Listing(Base):
@@ -68,20 +70,21 @@ class Listing(Base):
     """
 
     __tablename__ = "listings"
+    __table_args__ = (UniqueConstraint("store_id", "shop_variant_id"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    shop_product_id: Mapped[int] = mapped_column(BigInteger, unique=True)
-    shop_variant_id: Mapped[int] = mapped_column(BigInteger, unique=True)
+    shop_product_id: Mapped[int] = mapped_column(BigInteger)
+    shop_variant_id: Mapped[int] = mapped_column(BigInteger)
     title: Mapped[str] = mapped_column()
     variant_title: Mapped[str] = mapped_column()
-    price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     available: Mapped[bool] = mapped_column()
     quantity: Mapped[int | None] = mapped_column()
     store_id: Mapped[int] = mapped_column(ForeignKey("stores.id"))
+    store: Mapped[Store] = relationship(back_populates="listings")
     product_id: Mapped[int | None] = mapped_column(ForeignKey("products.id"))
     product: Mapped["Product | None"] = relationship(back_populates="listings")
     currency: Mapped[str] = mapped_column(default="CAD")
-    options: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    options: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
     # TODO: image urls (when building frontend)
 
 
@@ -180,6 +183,9 @@ class Keycaps(Product):
 
 class PriceHistory(Base):
     __tablename__ = "price_history"
+    __table_args__ = (
+        Index("ix_price_history_listing_id_observed_at", "listing_id", "observed_at"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
