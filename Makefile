@@ -1,4 +1,4 @@
-.PHONY: setup up down migrate revision fetch dev test lint fmt check
+.PHONY: setup up down migrate downgrade revision psql fetch dev test lint fmt check
 
 setup:            ## install deps
 	uv sync
@@ -8,8 +8,12 @@ down:
 	docker compose down
 migrate:          ## apply migrations to the compose Postgres
 	uv run alembic upgrade head
+downgrade:        ## roll back the latest migration
+	uv run alembic downgrade -1
 revision:         ## make revision m="create switches"
 	uv run alembic revision --autogenerate -m "$(m)"
+psql:             ## open a psql shell on the compose Postgres
+	docker compose exec db psql -U switchfinder -d switchfinder
 fetch:            ## run the fetch job once
 	docker compose run --rm fetcher
 dev:              ## web app with reload, against the compose Postgres

@@ -25,6 +25,8 @@ make up           # Postgres + migrations + web at http://localhost:8000
 make fetch        # one fetch run (saves raw feeds to data/raw/)
 make revision m="create switches"   # autogenerate a migration from models.py
 make migrate      # apply migrations
+make downgrade    # roll back the latest migration
+make psql         # psql shell on the compose Postgres
 make check        # lint, types, tests
 ```
 
